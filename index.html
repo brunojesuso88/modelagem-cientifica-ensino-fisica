@@ -151,6 +151,15 @@ svg.fx{display:block;flex:0 1 auto;min-height:0;width:100%;height:auto;max-heigh
 .ggctl button:first-child{background:var(--con);color:#fff;border-color:var(--con)}
 .ggctl button:focus-visible{outline:3px solid var(--con);outline-offset:2px}
 .gglog{list-style:none;margin:0;padding:0;font-size:.7em;line-height:1.5;flex:1;min-height:0;overflow:hidden}.gglog li{margin:0;padding:.1em .4em;border-radius:6px}.gglog li:first-child{background:var(--soft);font-weight:700}
+.ggvel{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:center;font-size:.72em}
+.ggvel label{font-weight:700}.ggvel input{width:100%;accent-color:var(--con)}.ggvel output{grid-column:1/-1;color:var(--mut)}
+.ggpre{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}.ggpre button{font:600 .9em "Public Sans",sans-serif;padding:.3em .6em;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.ggpre button:focus-visible,.ggvel input:focus-visible{outline:3px solid var(--con);outline-offset:2px}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1.15fr);gap:7px 6px;align-items:stretch;font-size:.8em}
+.cmp .hd{font:700 1.05em Newsreader,Georgia,serif;padding:0 .2em}.cmp .hd.j{color:var(--men)}.cmp .hd.n{color:var(--con)}
+.cmp .j,.cmp .n{border-radius:10px;padding:.35em .6em;line-height:1.3}.cmp div.j{background:var(--menb)}.cmp div.n{background:var(--conb)}
+.cmp .ar{display:grid;place-items:center;color:var(--mut);font-size:1.3em}
+.cmp b{display:block}
 .ggtab td,.ggtab th{padding:.28em .5em}.ggtab b{font-family:"Noto Serif CJK JP","Yu Mincho",serif}
 </style></head><body>
 <main id="view"><div id="stage"><section class="sl cv" data-sec="Abertura" aria-label="Slide 1"><div class="sc"><div class="two r50 cover"><div class="col">
@@ -205,7 +214,9 @@ svg.fx{display:block;flex:0 1 auto;min-height:0;width:100%;height:auto;max-heigh
 <section class="sl ggsl" data-sec="Hestenes 1992" aria-label="Slide 7"><img class="logo lt" src="img/idb_nome_claro.webp" width="994" height="192" alt=""><img class="logo dk" src="img/idb_nome_escuro.webp" width="994" height="192" alt=""><div class="sc"><h2>Atividade: observe um jogo que você não conhece</h2><div class="two r60" id="gg">
 <div class="col ggl"><div class="ggf"><div class="ggfl"><span>a</span><span>b</span><span>c</span><span>d</span><span>e</span><span>f</span><span>g</span><span>h</span><span>i</span></div><div class="ggrow"><div class="ggrk"><span>9</span><span>8</span><span>7</span><span>6</span><span>5</span><span>4</span><span>3</span><span>2</span><span>1</span></div><div class="ggb" id="ggb" aria-label="Tabuleiro 9 por 9 com as peças"></div></div></div></div>
 <div class="col"><p class="ggst" id="ggst"></p>
-<div class="ggctl"><button data-a="play" id="ggplay">▶ Jogar</button><button data-a="step">Uma jogada</button><button data-a="fast">Mais rápido</button><button data-a="new">Nova partida</button></div>
+<div class="ggctl"><button data-a="play" id="ggplay">▶ Jogar</button><button data-a="step">Uma jogada</button><button data-a="new">Nova partida</button></div>
+<div class="ggvel"><label for="ggvel">Velocidade</label><input type="range" id="ggvel" min="0.25" max="5" step="0.25" value="1"><output id="ggvelo" for="ggvel"></output>
+<div class="ggpre"><button data-v="0.25">Bem lenta</button><button data-v="0.5">Lenta</button><button data-v="1">Normal</button><button data-v="2">Rápida</button><button data-v="4">Muito rápida</button></div></div>
 <ol class="gglog" id="gglog" aria-live="polite"></ol>
 <div class="k men"><p><b>Sem regras.</b> Assista às jogadas. Você consegue prever a próxima? Que regras parecem existir?</p></div></div></div>
 <p class="src">Jogo inspirado no gungi, de <i>Hunter × Hunter</i>, com regras simplificadas para esta atividade. As jogadas são geradas pelo computador seguindo as regras do próximo slide.</p>
@@ -235,7 +246,7 @@ if (root) {
         stEl = document.getElementById('ggst'), playB = document.getElementById('ggplay');
   const files = 'abcdefghi';
   const nm = (r, c) => files[c] + (9 - r);
-  let B, turn, ply, game = 1, over = false, seed = 7, timer = null, speed = 900, last = null;
+  let B, turn, ply, game = 1, over = false, seed = 7, timer = null, speed = 1000, last = null;
   const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 
   const reset = () => {
@@ -343,9 +354,21 @@ if (root) {
     const a = b.dataset.a;
     if (a === 'play') timer ? pause() : play();
     else if (a === 'step') { pause(); step(); }
-    else if (a === 'fast') { speed = speed > 400 ? 300 : 900; b.textContent = speed > 400 ? 'Mais rápido' : 'Mais lento'; if (timer) play(); }
     else if (a === 'new') { pause(); game++; seed = 7 + game * 101; reset(); draw(); }
   });
+  // controle fino de velocidade: jogadas por segundo
+  const vel = document.getElementById('ggvel'), velo = document.getElementById('ggvelo');
+  const setVel = () => {
+    const r = +vel.value; speed = 1000 / r;
+    velo.textContent = (r < 1 ? `1 jogada a cada ${(1 / r).toFixed(1).replace('.', ',')} s` : `${String(r).replace('.', ',')} jogada${r > 1 ? 's' : ''} por segundo`);
+    if (timer) play();
+  };
+  vel.addEventListener('input', setVel);
+  root.querySelectorAll('[data-v]').forEach(b => b.addEventListener('click', () => { vel.value = b.dataset.v; setVel(); }));
+  // dentro da atividade, teclas e cliques não mudam de slide
+  root.addEventListener('keydown', e => e.stopPropagation());
+  root.addEventListener('click', e => e.stopPropagation());
+  setVel();
   reset(); draw();
 }
 }
@@ -370,15 +393,16 @@ if (root) {
 <p>Na atividade, vimos jogadas sem as regras: dá para notar padrões, mas não entender o jogo. Os livros fazem o mesmo: despejam problemas resolvidos e deixam o aluno adivinhar as regras.</p>
 <p>Resultado: a maioria acha que física é <b>resolver problemas e chegar ao número final</b>, coletar e memorizar fatos, e não enxerga a <b>estrutura do mundo físico</b>.</p><div class="k con"><p>Perceber padrões nas jogadas é <b>descrever</b>; conhecer as regras que os geram é <b>explicar e prever</b>. Na física, as regras são as leis e os modelos.</p></div>
 <p>A mecânica de Newton é o paradigma ideal para aprender a modelar: só quem joga bem esse jogo entende seus limites e os jogos da física moderna.</p></div><div class="col"><figure class="fg"><img src="img/g1p3.webp" width="612" height="598" alt="Estudante confuso diante de um tabuleiro de xadrez com peças que somem"><figcaption>Aprender física pelos livros comuns é como aprender xadrez só olhando o tabuleiro.</figcaption></figure></div></div></div></section>
-<section class="sl " data-sec="Hestenes 1992" aria-label="Slide 10"><img class="logo lt" src="img/idb_nome_claro.webp" width="994" height="192" alt=""><img class="logo dk" src="img/idb_nome_escuro.webp" width="994" height="192" alt=""><div class="sc"><h2>O argumento do artigo em oito passos</h2><ol class="steps">
-<li>Uma teoria define um <b>mundo conceitual</b>, distinto do mundo físico.</li>
-<li>As leis de Newton, completadas, são os axiomas desse mundo.</li>
-<li>Os axiomas viram <b>regras de um jogo</b> cujo objetivo é produzir modelos validados.</li>
-<li>Há jogos teóricos e experimentais; juntos, formam o método científico.</li>
-<li>O mundo newtoniano é povoado por modelos de interação, de objetos e de processos.</li>
-<li>Os outros grandes jogos da física nasceram de quebrar e refazer essas regras.</li>
-<li>Ensinar é ensinar o jogo: enfrentar as concepções alternativas com modelos.</li>
-<li>Dominar o jogo depende de técnica, padrões e reflexão, não de gênio sobrenatural.</li></ol></div></section>
+<section class="sl " data-sec="Hestenes 1992" aria-label="Slide 10"><img class="logo lt" src="img/idb_nome_claro.webp" width="994" height="192" alt=""><img class="logo dk" src="img/idb_nome_escuro.webp" width="994" height="192" alt=""><div class="sc"><h2>Leis de Newton × regras do jogo</h2>
+<div class="cmp"><p class="hd j">No jogo da atividade</p><span></span><p class="hd n">Na mecânica de Newton</p>
+<div class="j"><b>Tabuleiro e jogadas numeradas</b>Cada peça está numa casa, em cada jogada.</div><span class="ar">⟷</span><div class="n"><b>Espaço, tempo e referencial (Lei Zero)</b>Cada corpo tem uma posição em cada instante.</div>
+<div class="j"><b>Peças de tipos fixos</b>Um soldado é sempre soldado; a altura da torre muda.</div><span class="ar">⟷</span><div class="n"><b>Propriedades e estado</b>A massa é fixa; posição e velocidade mudam.</div>
+<div class="j"><b>Como cada peça anda</b>Nove regras, uma para cada tipo de peça.</div><span class="ar">⟷</span><div class="n"><b>Leis de força (5ª lei)</b>Cada interação tem a sua: peso, mola, atrito.</div>
+<div class="j"><b>Leis gerais</b>Empilhar, alcance e captura valem para qualquer peça.</div><span class="ar">⟷</span><div class="n"><b>1ª, 2ª e 3ª leis</b>Inércia, F = m·a e ação e reação valem para qualquer corpo.</div>
+<div class="j"><b>Ver padrões nas jogadas</b>“O soldado só avança.”</div><span class="ar">⟷</span><div class="n"><b>Leis empíricas</b>Galileu e Kepler descreveram padrões da queda e das órbitas.</div>
+<div class="j"><b>Conhecer as regras</b>Prever e explicar a próxima jogada.</div><span class="ar">⟷</span><div class="n"><b>Modelo newtoniano</b>Prever e explicar o movimento de um sistema.</div></div>
+<div class="k fis" style="margin-top:12px"><p><b>A diferença que importa.</b> As regras do jogo foram combinadas por pessoas e ninguém as testa. As leis de Newton também foram inventadas, mas cada modelo é testado contra a natureza: quando prevê errado, o modelo é revisado.</p></div>
+<p class="src">Comparação baseada em Hestenes (1992): leis gerais do movimento e leis de interação como regras do jogo da modelagem.</p></div></section>
 <section class="sl " data-sec="Hestenes 1992" aria-label="Slide 11"><img class="logo lt" src="img/idb_nome_claro.webp" width="994" height="192" alt=""><img class="logo dk" src="img/idb_nome_escuro.webp" width="994" height="192" alt=""><div class="sc"><h2>Mundo newtoniano × mundo físico</h2><div class="two r55"><div class="col"><p>A Fig. 1 separa dois mundos. Embaixo, o <b class="tf">mundo físico</b>: objetos e processos reais. Em cima, o <b class="tc">mundo newtoniano</b>: modelos possíveis.</p>
 <p>Os modelos <b>representam</b> os fenômenos; os fenômenos são <b>interpretados</b> pelos modelos.</p>
 <p>Confundir os dois mundos leva a crer que as leis de Newton estavam escondidas na natureza, à espera de quem as achasse.</p>
